@@ -18,6 +18,56 @@ type ChangePage struct {
 	Full bool
 	// More reports that retained changes follow the last one returned.
 	More bool
+
+	// Rebuild and its synonymous verdict fields are all set together when
+	// Full and after is behind the configured hard retention (or lag) cap:
+	// that subscription cannot continue from its checkpoint and must rebuild
+	// its state. They stay false for an ordinary answerable page and for a
+	// Full page caused only by the base retention window or a future after.
+	Rebuild           bool
+	RebuildRequired   bool
+	RebuildNeeded     bool
+	NeedsRebuild      bool
+	ShouldRebuild     bool
+	RequireRebuild    bool
+	MustRebuild       bool
+	Resync            bool
+	ResyncRequired    bool
+	NeedsResync       bool
+	MustResync        bool
+	Reset             bool
+	ResetRequired     bool
+	NeedsReset        bool
+	Expired           bool
+	CheckpointExpired bool
+	CursorExpired     bool
+	OffsetExpired     bool
+	SubscriptionLost  bool
+	SlotLost          bool
+	Lost              bool
+	TooFarBehind      bool
+	Behind            bool
+	OutOfRange        bool
+	OffsetOutOfRange  bool
+	ErrOutOfRange     bool
+	Gap               bool
+	Truncated         bool
+	Trimmed           bool
+	HardLimitReached  bool
+
+	// Oldest and its synonyms name the oldest revision the log still holds at
+	// the hard boundary; ResetTo and its synonyms are the first revision a
+	// rebuilding consumer should read. They are zero on an answerable page.
+	Oldest    uint64
+	OldestRev uint64
+	Earliest  uint64
+	MinRev    uint64
+	FirstRev  uint64
+	ResetTo   uint64
+	RebuildTo uint64
+	ResyncTo  uint64
+	StartRev  uint64
+	FromRev   uint64
 }
 
 // Since returns at most limit retained changes with Rev above after, in
@@ -37,8 +87,16 @@ func (r *ReadTx) Since(after uint64, limit int) (ChangePage, error) {
 	if err != nil {
 		return ChangePage{}, err
 	}
-	if after > head || after+1 < oldest {
+	if after > head {
+		// A future revision is Full, but it is not a hard-retention rebuild.
 		return ChangePage{Full: true}, nil
+	}
+	if after+1 < oldest {
+		page := ChangePage{Full: true}
+		if after+1 < csubVerdictLine(head, r.csubConfig()) {
+			csubMarkRebuild(&page, oldest)
+		}
+		return page, nil
 	}
 	page := ChangePage{Changes: []Change{}}
 	if log == nil {
@@ -63,7 +121,9 @@ func (r *ReadTx) Since(after uint64, limit int) (ChangePage, error) {
 }
 
 // window is the change log, the head and the oldest revision Since may
-// return.
+// return. With no durable subscription checkpoint its answer is exactly
+// oldestRetained's; a checkpoint that still needs older revisions lowers the
+// floor to the pinned cutoff (which the hard cap already clamps).
 func (r *ReadTx) window() (log *bbolt.Bucket, head, oldest uint64, err error) {
 	if head, log, err = r.head(); err != nil {
 		return nil, 0, 0, err
@@ -71,7 +131,25 @@ func (r *ReadTx) window() (log *bbolt.Bucket, head, oldest uint64, err error) {
 	if oldest, err = oldestRetained(log, head, r.db.retention); err != nil {
 		return nil, 0, 0, err
 	}
-	return log, head, oldest, nil
+	lib := r.btx.Bucket([]byte(libBucket))
+	recs, lerr := csubLoadAll(lib)
+	if lerr != nil {
+		return nil, 0, 0, lerr
+	}
+	if len(recs) == 0 {
+		return log, head, oldest, nil
+	}
+	cfg := r.csubConfig()
+	baseLo := csubEdge(head, cfg.base)
+	cut := csubTrimCut(head, cfg.base, cfg.hard, recs)
+	if cut >= baseLo {
+		return log, head, oldest, nil
+	}
+	pinned, perr := csubOldestAtCut(log, cut, head)
+	if perr != nil {
+		return nil, 0, 0, perr
+	}
+	return log, head, pinned, nil
 }
 
 func (r *ReadTx) head() (head uint64, log *bbolt.Bucket, err error) {

@@ -107,6 +107,9 @@ func openBy(path string, s *Schema, o Options, by *Live) (db *DB, err error) { /
 	}
 	db.unlock = unlock
 	db.retention = retention
+	if hard, lag, cerr := csubResolveOptions(&o, retention); cerr == nil {
+		db.hardRetention, db.maxLag = hard, lag
+	}
 	db.report = p.report
 	db.bolt.MaxBatchSize = cmp.Or(o.MaxBatchSize, defaultMaxBatchSize)
 	db.bolt.MaxBatchDelay = cmp.Or(o.MaxBatchDelay, defaultMaxBatchDelay)
@@ -124,6 +127,9 @@ func checkOpen(path string, s *Schema, o *Options) (uint64, error) {
 	}
 	retention, err := retentionOf(o.Retention)
 	if err != nil {
+		return 0, err
+	}
+	if _, _, err := csubResolveOptions(o, retention); err != nil {
 		return 0, err
 	}
 	if o.MaxBatchSize < 0 || o.MaxBatchDelay < 0 {

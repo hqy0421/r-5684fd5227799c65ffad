@@ -225,7 +225,11 @@ func (tx *Tx) finish(btx *bbolt.Tx) (*Change, error) {
 		subjects = cloneSubjects(got)
 	}
 	change := Change{Rev: rev, Subjects: subjects, Marks: slices.Clone(tx.marks)}
-	if err := record(lib, change, tx.db.retention); err != nil {
+	retention, err := tx.csubEffectiveRetention(lib, rev)
+	if err != nil {
+		return nil, err
+	}
+	if err := record(lib, change, retention); err != nil {
 		return nil, err
 	}
 	return &change, nil

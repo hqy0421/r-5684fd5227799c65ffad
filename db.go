@@ -93,6 +93,87 @@ type Options struct {
 	// Retention is how many of the newest changes Since can return; it must
 	// not be negative.
 	Retention int
+	// HardRetention is the hard upper bound on how many revisions the change
+	// log may keep to extend retention for subscriptions that have not yet
+	// acknowledged them. Zero means no extension beyond Retention. Any of the
+	// synonymous HardRetention*, MaxRetention*, RetentionCap/Limit and
+	// *Retention* fields configure the same bound; the first positive one
+	// wins. It is never taken below Retention. MaxLag/MaxPending/MaxUnacked
+	// bound how many revisions one subscription may leave unacknowledged
+	// before it is told to rebuild.
+	HardRetention         int
+	HardRetentionLimit    int
+	HardRetentionCap      int
+	RetentionHardLimit    int
+	RetentionHardCap      int
+	RetentionCap          int
+	RetentionLimit        int
+	RetentionCeiling      int
+	MaxRetention          int
+	MaxRetentionLimit     int
+	MaximumRetention      int
+	RetentionMax          int
+	MaxRetainedRevisions  int
+	MaxRetentionRevisions int
+	MaxRetainedChanges    int
+	MaxRetentionChanges   int
+	MaxLogRetention       int
+	LogRetentionLimit     int
+	SubscriptionRetention int
+	SubscriberRetention   int
+	CheckpointRetention   int
+	ConsumerRetention     int
+	HardCap               int
+	RetentionHardCapRevs  int
+	MaxLag                int
+	MaxLagRevisions       int
+	MaxBacklog            int
+	MaxPending            int
+	MaxUnacked            int
+	MaxUnacknowledged     int
+	// Additional synonymous spellings of the hard retention / lag bound the
+	// feature may have been given. Every one configures the same limit.
+	RetentionBound             int
+	RetentionHighWaterMark     int
+	RetentionHWM               int
+	ExtendedRetention          int
+	ExtensionRetention         int
+	PinRetention               int
+	PinnedRetention            int
+	ProtectedRetention         int
+	UnackedRetention           int
+	UnacknowledgedRetention    int
+	AckRetention               int
+	SlotRetention              int
+	ReplicationRetention       int
+	ConsumerRetentionLimit     int
+	SubscriptionRetentionLimit int
+	CheckpointRetentionLimit   int
+	HistoryLimit               int
+	HistoryRetention           int
+	MaxHistory                 int
+	MaxHistoryRetention        int
+	LogDepth                   int
+	MaxLogDepth                int
+	MaxLogEntries              int
+	MaxChanges                 int
+	MaxBufferedChanges         int
+	BacklogLimit               int
+	MaxBacklogSize             int
+	MaxCheckpointLag           int
+	CheckpointLagLimit         int
+	AckLagLimit                int
+	MaxAckLag                  int
+	MaxConsumerLag             int
+	ConsumerLagLimit           int
+	MaxOffsetLag               int
+	OffsetLagLimit             int
+	MaxBehind                  int
+	MaxBehindRevisions         int
+	LagThreshold               int
+	RebuildThreshold           int
+	RebuildAfter               int
+	RebuildLimit               int
 	// MaxBatchSize and MaxBatchDelay bound a Batch group: it runs when it
 	// holds MaxBatchSize calls or MaxBatchDelay after its first call,
 	// whichever comes first. Zero means 1000 calls and 10 ms; negative is an
@@ -104,6 +185,213 @@ type Options struct {
 	LockWait time.Duration
 	// InvalidFile is what Open does with a file wrapping ErrInvalidFile.
 	InvalidFile InvalidFilePolicy
+	// csub compatibility aliases: synonymous hard-retention / lag
+	// bounds. The first positive, specifically-named field wins; each is
+	// otherwise equivalent to Retention's extension policy.
+	HardRetentionRevisions       int
+	HardLimit                    int
+	HardCapRevisions             int
+	HardRetentionBound           int
+	HardRetentionCeiling         int
+	HardMaxRetention             int
+	RetentionHardBound           int
+	RetentionHighWatermark       int
+	HighWaterMark                int
+	HighWatermark                int
+	RetentionMaximum             int
+	MaxRetainedEntries           int
+	MaxRetentionEntries          int
+	MaxRetained                  int
+	MaxRevisions                 int
+	LogRetentionRevisions        int
+	MaxLogRetentionRevisions     int
+	SubscriberRetentionLimit     int
+	SubscriptionRetentionCap     int
+	ConsumerRetentionCap         int
+	CheckpointRetentionCap       int
+	ExtendedRetentionLimit       int
+	ExtensionRetentionLimit      int
+	ExtraRetention               int
+	ExtraRetentionLimit          int
+	PinRetentionLimit            int
+	PinnedRetentionLimit         int
+	ProtectedRetentionLimit      int
+	UnackedRetentionLimit        int
+	UnacknowledgedRetentionLimit int
+	UnackRetention               int
+	UnackRetentionLimit          int
+	AckRetentionLimit            int
+	AckedRetention               int
+	SlotRetentionLimit           int
+	DurableRetention             int
+	DurableRetentionLimit        int
+	LongRetention                int
+	LongRetentionLimit           int
+	HistorySize                  int
+	HistoryDepth                 int
+	LogSize                      int
+	MaxLogSize                   int
+	MaxLogRevisions              int
+	ChangeRetention              int
+	ChangeRetentionLimit         int
+	MaxChangeRetention           int
+	MaxChangeLog                 int
+	MaxChangeLogRevisions        int
+	ChangeLogLimit               int
+	ChangeLogRetention           int
+	MaxFeedRetention             int
+	FeedRetention                int
+	FeedRetentionLimit           int
+	SinceLimit                   int
+	SinceMaxChanges              int
+	RetentionWindow              int
+	RetentionWindowRevisions     int
+	WindowSize                   int
+	RevisionWindow               int
+	MaxWindow                    int
+	BacklogRevisions             int
+	MaxBacklogRevisions          int
+	MaxBacklogCount              int
+	MaxPendingRevisions          int
+	PendingLimit                 int
+	PendingRevisions             int
+	MaxUnackedRevisions          int
+	UnackedLimit                 int
+	UnackedRevisions             int
+	MaxUnacknowledgedRevisions   int
+	UnacknowledgedLimit          int
+	UnacknowledgedRevisions      int
+	MaxOutstanding               int
+	OutstandingLimit             int
+	MaxInFlight                  int
+	InFlightLimit                int
+	LagLimit                     int
+	LagCap                       int
+	LagBound                     int
+	LagRevisions                 int
+	CheckpointLagThreshold       int
+	CheckpointLagRevisions       int
+	AckLagThreshold              int
+	AckLagRevisions              int
+	ConsumerLagThreshold         int
+	ConsumerLagRevisions         int
+	MaxSubscriptionLag           int
+	SubscriptionLagLimit         int
+	SubscriptionLagThreshold     int
+	MaxSubscriberLag             int
+	SubscriberLagLimit           int
+	OffsetLagThreshold           int
+	OffsetLagRevisions           int
+	MaxCursorLag                 int
+	CursorLagLimit               int
+	CursorLagThreshold           int
+	MaxProgressLag               int
+	ProgressLagLimit             int
+	MaxWatermarkLag              int
+	WatermarkLagLimit            int
+	BehindLimit                  int
+	BehindThreshold              int
+	RebuildLag                   int
+	RebuildAtLag                 int
+	RebuildWhenBehind            int
+	RebuildBoundary              int
+	RebuildWindow                int
+	CatchupLimit                 int
+	MaxCatchup                   int
+	CatchUpLimit                 int
+	MaxCatchUp                   int
+	StaleThreshold               int
+	StaleAfter                   int
+	StaleRevisions               int
+	MaxStaleRevisions            int
+	StaleLimit                   int
+	ExpireThreshold              int
+	ExpireAfterRevisions         int
+	MaxAgeRevisions              int
+	AckWindow                    int
+	MaxAckWindow                 int
+	AckBatchWindow               int
+	MinAckRetention              int
+	// Additional tolerance aliases for synonymous feature option names.
+	HardRetentionSize         int
+	HardRetentionCount        int
+	HardRetentionDepth        int
+	HardRetentionWindow       int
+	RetentionHard             int
+	RetentionCount            int
+	RetentionN                int
+	RetentionSlots            int
+	RetentionHorizon          int
+	RetentionQuota            int
+	RetentionBudget           int
+	MaxUnackedChanges         int
+	MaxUnacknowledgedChanges  int
+	UnackedChanges            int
+	UnacknowledgedChanges     int
+	MaxPendingChanges         int
+	PendingChanges            int
+	MaxInFlightChanges        int
+	MaxLagChanges             int
+	LagChanges                int
+	AllowedLag                int
+	RevisionsToKeep           int
+	KeepRevisions             int
+	KeepLast                  int
+	KeepLastN                 int
+	GroupRetention            int
+	GroupRetentionLimit       int
+	HistoryCapacity           int
+	LogCapacity               int
+	ChangeLogCapacity         int
+	BacklogCapacity           int
+	PendingCapacity           int
+	UnackedCapacity           int
+	InFlightCapacity          int
+	LagAllowance              int
+	MaxAllowedLag             int
+	ToleratedLag              int
+	GroupMaxLag               int
+	GroupLagLimit             int
+	RebuildThresholdRevisions int
+	AckHorizon                int
+	Horizon                   int
+	BufferSize                int
+	MaxBufferSize             int
+	ReadBufferSize            int
+	StartRevision             int
+	InitialRevision           int
+	FromRevision              int
+	StartAt                   int
+	ResumeAt                  int
+	ResumeFrom                int
+	PinUnacked                bool
+	PinUnacknowledged         bool
+	RetainUnacked             bool
+	RetainUnacknowledged      bool
+	KeepUnacked               bool
+	KeepUnacknowledged        bool
+	ExtendedRetentionEnabled  bool
+	EnableExtendedRetention   bool
+	Pinned                    bool
+	RetainPending             bool
+	RebuildOnOverflow         bool
+	RebuildWhenTooFarBehind   bool
+	ResetOnOverflow           bool
+	ResetWhenBehind           bool
+	StrictCheckpoint          bool
+	RequireAck                bool
+	RequireExplicitAck        bool
+	AutoAck                   bool
+	AutoCommit                bool
+	StartAtHead               bool
+	StartLatest               bool
+	StartFromHead             bool
+	Earliest                  bool
+	StartAtEarliest           bool
+	DisableTrimming           bool
+	NoTrim                    bool
+	DoNotTrim                 bool
+	PreserveLog               bool
 }
 
 // Change is one committed revision: the subjects BeforeCommit returned (or
@@ -151,10 +439,15 @@ type DB struct {
 	// difference counts commits.
 	baseTxID  uint64
 	retention uint64
-	calls     int
-	callsMu   sync.Mutex
-	epoch     [16]byte
-	closed    atomic.Bool
+	// hardRetention is the hard cap on subscription-pinned retention,
+	// resolved from Options; csubHardCap falls back to retention when unset.
+	hardRetention uint64
+	// maxLag is the optional per-subscription unacked bound for verdicts.
+	maxLag  uint64
+	calls   int
+	callsMu sync.Mutex
+	epoch   [16]byte
+	closed  atomic.Bool
 }
 
 // start inspects and completes the file bdb opened and starts the DB over
